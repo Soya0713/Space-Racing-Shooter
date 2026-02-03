@@ -1,0 +1,1238 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Space Math Racer</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Orbitron', 'Courier New', monospace;
+    }
+
+    .game-container {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 50%, #0f0520 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stars {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .star {
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+      animation: twinkle 3s infinite;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 1; }
+    }
+
+    .game-canvas {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 90%;
+      max-width: 1200px;
+      height: 80%;
+      background: rgba(10, 14, 39, 0.7);
+      border: 3px solid #00ffff;
+      border-radius: 15px;
+      box-shadow: 0 0 30px rgba(0, 255, 255, 0.5);
+    }
+
+    .hud {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      color: #00ffff;
+      font-size: 18px;
+      font-weight: bold;
+      z-index: 10;
+    }
+
+    .hud-item {
+      background: rgba(0, 0, 0, 0.6);
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: 2px solid #00ffff;
+    }
+
+    .fuel-bar {
+      width: 200px;
+      height: 20px;
+      background: rgba(0, 0, 0, 0.8);
+      border: 2px solid #00ffff;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+
+    .fuel-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ff0000, #ffff00, #00ff00);
+      transition: width 0.3s;
+      border-radius: 8px;
+    }
+
+    .spaceship {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      transition: all 0.3s ease;
+      filter: drop-shadow(0 0 10px #00ffff);
+    }
+
+    .alien {
+      position: absolute;
+      width: 50px;
+      height: 50px;
+      transition: all 0.5s ease;
+      filter: drop-shadow(0 0 10px #ff00ff);
+    }
+
+    .laser {
+      position: absolute;
+      width: 4px;
+      height: 40px;
+      background: linear-gradient(180deg, #00ffff, transparent);
+      box-shadow: 0 0 10px #00ffff;
+      animation: laserFire 0.5s ease-out;
+    }
+
+    @keyframes laserFire {
+      from { opacity: 1; transform: translateY(0); }
+      to { opacity: 0; transform: translateY(-100px); }
+    }
+
+    .explosion {
+      position: absolute;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffff00, #ff6600, transparent);
+      animation: explode 0.5s ease-out forwards;
+    }
+
+    @keyframes explode {
+      from { transform: scale(0); opacity: 1; }
+      to { transform: scale(2); opacity: 0; }
+    }
+
+    .question-modal {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.95);
+      border: 3px solid #00ffff;
+      border-radius: 15px;
+      padding: 30px;
+      min-width: 400px;
+      z-index: 100;
+      box-shadow: 0 0 50px rgba(0, 255, 255, 0.8);
+      display: none;
+    }
+
+    .question-modal.active {
+      display: block;
+      animation: modalAppear 0.3s ease-out;
+    }
+
+    @keyframes modalAppear {
+      from { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+      to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+
+    .question-title {
+      color: #00ffff;
+      font-size: 24px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .question-content {
+      color: #ffffff;
+      font-size: 20px;
+      margin-bottom: 20px;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .question-input {
+      width: 100%;
+      padding: 15px;
+      font-size: 20px;
+      background: rgba(0, 255, 255, 0.1);
+      border: 2px solid #00ffff;
+      border-radius: 8px;
+      color: #00ffff;
+      text-align: center;
+      margin-bottom: 20px;
+      font-family: 'Courier New', monospace;
+    }
+
+    .question-input:focus {
+      outline: none;
+      box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 15px;
+      font-size: 20px;
+      background: linear-gradient(135deg, #00ffff, #0080ff);
+      border: none;
+      border-radius: 8px;
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .submit-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 20px rgba(0, 255, 255, 0.8);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .feedback {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 48px;
+      font-weight: bold;
+      z-index: 99;
+      animation: feedbackPop 1s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes feedbackPop {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+      50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+    }
+
+    .menu-screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.9);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 200;
+    }
+
+    .menu-title {
+      font-size: 64px;
+      color: #00ffff;
+      text-shadow: 0 0 30px rgba(0, 255, 255, 0.8);
+      margin-bottom: 20px;
+    }
+
+    .menu-subtitle {
+      font-size: 24px;
+      color: #ffffff;
+      margin-bottom: 50px;
+      text-align: center;
+      max-width: 600px;
+      line-height: 1.5;
+    }
+
+    .level-select {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      max-width: 800px;
+      width: 90%;
+    }
+
+    .level-btn {
+      padding: 20px;
+      background: linear-gradient(135deg, rgba(0, 255, 255, 0.2), rgba(0, 128, 255, 0.2));
+      border: 2px solid #00ffff;
+      border-radius: 10px;
+      color: #00ffff;
+      font-size: 18px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .level-btn:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 30px rgba(0, 255, 255, 0.5);
+      background: linear-gradient(135deg, rgba(0, 255, 255, 0.4), rgba(0, 128, 255, 0.4));
+    }
+
+    .level-name {
+      font-size: 20px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    .level-formula {
+      font-size: 16px;
+      opacity: 0.8;
+    }
+
+    .boost-zone {
+      position: absolute;
+      background: linear-gradient(90deg, transparent, rgba(0, 255, 0, 0.3), transparent);
+      border: 2px dashed #00ff00;
+      animation: boostGlow 2s infinite;
+    }
+
+    @keyframes boostGlow {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+
+    .game-over-screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.95);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 150;
+    }
+
+    .game-over-screen.active {
+      display: flex;
+    }
+
+    .game-over-title {
+      font-size: 72px;
+      color: #00ffff;
+      margin-bottom: 30px;
+      text-shadow: 0 0 40px rgba(0, 255, 255, 1);
+    }
+
+    .final-score {
+      font-size: 36px;
+      color: #ffffff;
+      margin-bottom: 50px;
+    }
+
+    .restart-btn {
+      padding: 20px 50px;
+      font-size: 24px;
+      background: linear-gradient(135deg, #00ffff, #0080ff);
+      border: none;
+      border-radius: 10px;
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .restart-btn:hover {
+      transform: scale(1.1);
+      box-shadow: 0 0 30px rgba(0, 255, 255, 0.8);
+    }
+
+    .curve-path {
+      position: absolute;
+      stroke: #00ffff;
+      stroke-width: 2;
+      fill: none;
+      opacity: 0.5;
+    }
+
+    .timer {
+      font-size: 24px;
+      color: #ffff00;
+    }
+
+    .leaderboard {
+      margin-top: 30px;
+      background: rgba(0, 0, 0, 0.7);
+      border: 2px solid #00ffff;
+      border-radius: 10px;
+      padding: 20px;
+      max-width: 500px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .leaderboard-title {
+      font-size: 28px;
+      color: #00ffff;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+
+    .leaderboard-entry {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px;
+      margin-bottom: 5px;
+      background: rgba(0, 255, 255, 0.1);
+      border-radius: 5px;
+      color: #ffffff;
+    }
+
+    .loading-indicator {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(0, 255, 255, 0.3);
+      border-top-color: #00ffff;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-left: 10px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="game-container" id="gameContainer"><!-- Starfield Background -->
+   <div class="stars" id="stars"></div><!-- Main Menu -->
+   <div class="menu-screen" id="menuScreen">
+    <h1 class="menu-title" id="gameTitle">🚀 SPACE MATH RACER</h1>
+    <p class="menu-subtitle" id="instructionsText">Calculate derivatives to shoot aliens and solve integrals to boost your speed!</p>
+    <div class="level-select" id="levelSelect"></div>
+   </div><!-- Game Canvas -->
+   <div class="game-canvas" id="gameCanvas"><!-- SVG for curve path -->
+    <svg style="position: absolute; width: 100%; height: 100%; pointer-events: none;"><path class="curve-path" id="curvePath" d=""></path>
+    </svg><!-- HUD -->
+    <div class="hud">
+     <div class="hud-item">
+      <div>
+       SCORE: <span id="scoreDisplay">0</span>
+      </div>
+     </div>
+     <div class="hud-item">
+      <div>
+       LEVEL: <span id="levelDisplay">1</span>
+      </div>
+      <div style="font-size: 14px; margin-top: 5px;" id="formulaDisplay">
+       y = x²
+      </div>
+     </div>
+     <div class="hud-item">
+      <div>
+       FUEL: <span id="fuelDisplay">100</span>%
+      </div>
+      <div class="fuel-bar">
+       <div class="fuel-fill" id="fuelFill" style="width: 100%"></div>
+      </div>
+     </div>
+     <div class="hud-item">
+      <div>
+       VELOCITY: <span id="velocityDisplay">2.0</span>
+      </div>
+     </div>
+     <div class="hud-item timer">
+      <div>
+       TIME: <span id="timerDisplay">0</span>s
+      </div>
+     </div>
+    </div><!-- Spaceship -->
+    <div class="spaceship" id="spaceship">
+     <svg viewbox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><polygon points="30,5 40,50 30,40 20,50" fill="#00ffff" stroke="#0080ff" stroke-width="2" /> <circle cx="30" cy="25" r="5" fill="#ffff00" /> <line x1="25" y1="45" x2="25" y2="55" stroke="#ff6600" stroke-width="3" /> <line x1="35" y1="45" x2="35" y2="55" stroke="#ff6600" stroke-width="3" />
+     </svg>
+    </div>
+   </div><!-- Question Modal -->
+   <div class="question-modal" id="questionModal">
+    <h2 class="question-title" id="questionTitle">Calculate Derivative</h2>
+    <div class="question-content" id="questionContent"></div><label for="answerInput" style="color: #00ffff; font-size: 16px; display: block; margin-bottom: 10px;">Your Answer:</label> <input type="number" step="0.01" class="question-input" id="answerInput" placeholder="Enter your answer"> <button class="submit-btn" id="submitBtn">SUBMIT ANSWER</button>
+   </div><!-- Game Over Screen -->
+   <div class="game-over-screen" id="gameOverScreen">
+    <h1 class="game-over-title" id="gameOverTitle">LEVEL COMPLETE!</h1>
+    <div class="final-score">
+     Final Score: <span id="finalScore">0</span>
+    </div><button class="restart-btn" id="restartBtn">BACK TO MENU</button>
+    <div class="leaderboard" id="leaderboard">
+     <h3 class="leaderboard-title">🏆 TOP SCORES</h3>
+     <div id="leaderboardEntries"></div>
+    </div>
+   </div>
+  </div>
+  <script>
+    // ═══════════════════════════════════════════
+    // GAME CONFIGURATION
+    // ═══════════════════════════════════════════
+
+    const GAME_LEVELS = [
+      {
+        level: 1,
+        name: "Quadratic Space",
+        equation: "x_squared",
+        formula: "y = x²",
+        derivative: "dy/dx = 2x",
+        integral: "∫x² dx = x³/3",
+        xRange: [0, 8],
+        alienCount: 3,
+        boostZones: 2
+      },
+      {
+        level: 2,
+        name: "Cubic Corridor",
+        equation: "x_cubed",
+        formula: "y = x³",
+        derivative: "dy/dx = 3x²",
+        integral: "∫x³ dx = x⁴/4",
+        xRange: [0, 5],
+        alienCount: 4,
+        boostZones: 2
+      },
+      {
+        level: 3,
+        name: "Sine Wave",
+        equation: "sin_x",
+        formula: "y = sin(x)",
+        derivative: "dy/dx = cos(x)",
+        integral: "∫sin(x) dx = -cos(x)",
+        xRange: [0, 2 * Math.PI],
+        alienCount: 5,
+        boostZones: 3
+      },
+      {
+        level: 4,
+        name: "Composite",
+        equation: "composite_1",
+        formula: "y = 2x² + 3x",
+        derivative: "dy/dx = 4x + 3",
+        integral: "∫(2x² + 3x) dx",
+        xRange: [0, 6],
+        alienCount: 6,
+        boostZones: 3
+      },
+      {
+        level: 5,
+        name: "Ultimate",
+        equation: "composite_2",
+        formula: "y = x³ - 2x² + x",
+        derivative: "dy/dx = 3x² - 4x + 1",
+        integral: "∫(x³ - 2x² + x) dx",
+        xRange: [0, 5],
+        alienCount: 8,
+        boostZones: 4
+      }
+    ];
+
+    // ═══════════════════════════════════════════
+    // MATHEMATICAL FUNCTIONS
+    // ═══════════════════════════════════════════
+
+    function calculateDerivative(equation, x) {
+      let derivative = 0;
+      
+      switch(equation) {
+        case "x_squared":
+          derivative = 2 * x;
+          break;
+        case "x_cubed":
+          derivative = 3 * Math.pow(x, 2);
+          break;
+        case "sin_x":
+          derivative = Math.cos(x);
+          break;
+        case "cos_x":
+          derivative = -Math.sin(x);
+          break;
+        case "composite_1":
+          derivative = 4 * x + 3;
+          break;
+        case "composite_2":
+          derivative = 3 * Math.pow(x, 2) - 4 * x + 1;
+          break;
+      }
+      
+      return Math.round(derivative * 100) / 100;
+    }
+
+    function calculateDefiniteIntegral(equation, x1, x2) {
+      function antiderivative(eq, x) {
+        switch(eq) {
+          case "x_squared":
+            return Math.pow(x, 3) / 3;
+          case "x_cubed":
+            return Math.pow(x, 4) / 4;
+          case "sin_x":
+            return -Math.cos(x);
+          case "cos_x":
+            return Math.sin(x);
+          case "composite_1":
+            return (2 * Math.pow(x, 3) / 3) + (3 * Math.pow(x, 2) / 2);
+          case "composite_2":
+            return (Math.pow(x, 4) / 4) - (2 * Math.pow(x, 3) / 3) + (Math.pow(x, 2) / 2);
+        }
+      }
+      
+      const area = antiderivative(equation, x2) - antiderivative(equation, x1);
+      return Math.round(Math.abs(area) * 100) / 100;
+    }
+
+    function calculateY(equation, x) {
+      const scale = 30;
+      switch(equation) {
+        case "x_squared": return Math.pow(x, 2) * scale * 0.5;
+        case "x_cubed": return Math.pow(x, 3) * scale * 0.1;
+        case "sin_x": return Math.sin(x) * scale * 2;
+        case "cos_x": return Math.cos(x) * scale * 2;
+        case "composite_1": return (2 * Math.pow(x, 2) + 3 * x) * scale * 0.3;
+        case "composite_2": return (Math.pow(x, 3) - 2 * Math.pow(x, 2) + x) * scale * 0.2;
+        default: return 0;
+      }
+    }
+
+    // ═══════════════════════════════════════════
+    // GAME STATE
+    // ═══════════════════════════════════════════
+
+    let gameState = {
+      currentLevel: null,
+      ship: {
+        x: 0,
+        y: 0,
+        velocity: 2,
+        fuel: 100,
+        maxVelocity: 10,
+        minVelocity: 0.5
+      },
+      score: 0,
+      aliens: [],
+      boostZones: [],
+      isPaused: false,
+      gameStartTime: 0,
+      currentChallenge: null,
+      gameCanvas: null,
+      canvasWidth: 0,
+      canvasHeight: 0
+    };
+
+    // ═══════════════════════════════════════════
+    // SDK INITIALIZATION
+    // ═══════════════════════════════════════════
+
+    const defaultConfig = {
+      game_title: "🚀 SPACE MATH RACER",
+      instructions_text: "Calculate derivatives to shoot aliens and solve integrals to boost your speed!",
+      background_color: "#0a0e27",
+      accent_color: "#00ffff",
+      text_color: "#ffffff",
+      primary_action_color: "#0080ff",
+      secondary_action_color: "#ff00ff"
+    };
+
+    let leaderboardData = [];
+
+    const dataHandler = {
+      onDataChanged(data) {
+        leaderboardData = data.sort((a, b) => b.score - a.score).slice(0, 10);
+        if (document.getElementById('gameOverScreen').classList.contains('active')) {
+          renderLeaderboard();
+        }
+      }
+    };
+
+    async function initSDKs() {
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (!result.isOk) {
+          console.error("Failed to initialize Data SDK");
+        }
+      }
+
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (config) => {
+            document.getElementById('gameTitle').textContent = config.game_title || defaultConfig.game_title;
+            document.getElementById('instructionsText').textContent = config.instructions_text || defaultConfig.instructions_text;
+            
+            const gameContainer = document.getElementById('gameContainer');
+            gameContainer.style.background = `linear-gradient(135deg, ${config.background_color || defaultConfig.background_color} 0%, #1a1f3a 50%, #0f0520 100%)`;
+            
+            const hudItems = document.querySelectorAll('.hud-item');
+            hudItems.forEach(item => {
+              item.style.borderColor = config.accent_color || defaultConfig.accent_color;
+              item.style.color = config.accent_color || defaultConfig.accent_color;
+            });
+          },
+          mapToCapabilities: (config) => ({
+            recolorables: [
+              {
+                get: () => config.background_color || defaultConfig.background_color,
+                set: (value) => {
+                  if (window.elementSdk) {
+                    window.elementSdk.setConfig({ background_color: value });
+                  }
+                }
+              },
+              {
+                get: () => config.accent_color || defaultConfig.accent_color,
+                set: (value) => {
+                  if (window.elementSdk) {
+                    window.elementSdk.setConfig({ accent_color: value });
+                  }
+                }
+              },
+              {
+                get: () => config.text_color || defaultConfig.text_color,
+                set: (value) => {
+                  if (window.elementSdk) {
+                    window.elementSdk.setConfig({ text_color: value });
+                  }
+                }
+              },
+              {
+                get: () => config.primary_action_color || defaultConfig.primary_action_color,
+                set: (value) => {
+                  if (window.elementSdk) {
+                    window.elementSdk.setConfig({ primary_action_color: value });
+                  }
+                }
+              },
+              {
+                get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+                set: (value) => {
+                  if (window.elementSdk) {
+                    window.elementSdk.setConfig({ secondary_action_color: value });
+                  }
+                }
+              }
+            ],
+            borderables: [],
+            fontEditable: undefined,
+            fontSizeable: undefined
+          }),
+          mapToEditPanelValues: (config) => new Map([
+            ["game_title", config.game_title || defaultConfig.game_title],
+            ["instructions_text", config.instructions_text || defaultConfig.instructions_text]
+          ])
+        });
+      }
+    }
+
+    // ═══════════════════════════════════════════
+    // INITIALIZATION
+    // ═══════════════════════════════════════════
+
+    function init() {
+      createStarfield();
+      createLevelSelect();
+      setupEventListeners();
+      
+      gameState.gameCanvas = document.getElementById('gameCanvas');
+      updateCanvasDimensions();
+      
+      window.addEventListener('resize', updateCanvasDimensions);
+    }
+
+    function updateCanvasDimensions() {
+      const canvas = gameState.gameCanvas;
+      gameState.canvasWidth = canvas.offsetWidth;
+      gameState.canvasHeight = canvas.offsetHeight;
+    }
+
+    function createStarfield() {
+      const starsContainer = document.getElementById('stars');
+      for (let i = 0; i < 100; i++) {
+        const star = document.createElement('div');
+        star.className = 'star';
+        star.style.left = Math.random() * 100 + '%';
+        star.style.top = Math.random() * 100 + '%';
+        star.style.width = star.style.height = (Math.random() * 3 + 1) + 'px';
+        star.style.animationDelay = Math.random() * 3 + 's';
+        starsContainer.appendChild(star);
+      }
+    }
+
+    function createLevelSelect() {
+      const levelSelect = document.getElementById('levelSelect');
+      GAME_LEVELS.forEach((level) => {
+        const btn = document.createElement('button');
+        btn.className = 'level-btn';
+        btn.innerHTML = `
+          <div class="level-name">Level ${level.level}</div>
+          <div>${level.name}</div>
+          <div class="level-formula">${level.formula}</div>
+        `;
+        btn.onclick = () => startLevel(level);
+        levelSelect.appendChild(btn);
+      });
+    }
+
+    function setupEventListeners() {
+      document.getElementById('submitBtn').addEventListener('click', submitAnswer);
+      document.getElementById('answerInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') submitAnswer();
+      });
+      document.getElementById('restartBtn').addEventListener('click', backToMenu);
+    }
+
+    // ═══════════════════════════════════════════
+    // GAME LOGIC
+    // ═══════════════════════════════════════════
+
+    function startLevel(level) {
+      gameState.currentLevel = level;
+      gameState.ship.x = level.xRange[0];
+      gameState.ship.velocity = 2;
+      gameState.ship.fuel = 100;
+      gameState.score = 0;
+      gameState.aliens = [];
+      gameState.boostZones = [];
+      gameState.isPaused = false;
+      gameState.gameStartTime = Date.now();
+      
+      document.getElementById('menuScreen').style.display = 'none';
+      document.getElementById('gameOverScreen').classList.remove('active');
+      
+      updateHUD();
+      drawCurvePath();
+      spawnAliens();
+      spawnBoostZones();
+      
+      gameLoop();
+    }
+
+    function drawCurvePath() {
+      const level = gameState.currentLevel;
+      const path = document.getElementById('curvePath');
+      const width = gameState.canvasWidth;
+      const height = gameState.canvasHeight;
+      
+      let pathData = 'M ';
+      const steps = 100;
+      const xRange = level.xRange[1] - level.xRange[0];
+      
+      for (let i = 0; i <= steps; i++) {
+        const progress = i / steps;
+        const x = level.xRange[0] + progress * xRange;
+        const y = calculateY(level.equation, x);
+        
+        const screenX = (progress * width * 0.8) + width * 0.1;
+        const screenY = height * 0.7 - y;
+        
+        pathData += `${screenX},${screenY} `;
+      }
+      
+      path.setAttribute('d', pathData);
+    }
+
+    function spawnAliens() {
+      const level = gameState.currentLevel;
+      const xRange = level.xRange[1] - level.xRange[0];
+      
+      for (let i = 0; i < level.alienCount; i++) {
+        const alienX = level.xRange[0] + (xRange / (level.alienCount + 1)) * (i + 1);
+        gameState.aliens.push({
+          x: alienX,
+          destroyed: false,
+          element: createAlienElement(alienX)
+        });
+      }
+    }
+
+    function createAlienElement(x) {
+      const alien = document.createElement('div');
+      alien.className = 'alien';
+      alien.innerHTML = `
+        <svg viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="25" cy="25" rx="20" ry="25" fill="#ff00ff"/>
+          <circle cx="18" cy="20" r="5" fill="#ffff00"/>
+          <circle cx="32" cy="20" r="5" fill="#ffff00"/>
+          <path d="M 15 35 Q 25 40 35 35" stroke="#000" stroke-width="2" fill="none"/>
+        </svg>
+      `;
+      document.getElementById('gameCanvas').appendChild(alien);
+      return alien;
+    }
+
+    function spawnBoostZones() {
+      const level = gameState.currentLevel;
+      const xRange = level.xRange[1] - level.xRange[0];
+      
+      for (let i = 0; i < level.boostZones; i++) {
+        const startX = level.xRange[0] + (xRange / (level.boostZones + 1)) * (i + 1);
+        const endX = startX + xRange * 0.1;
+        
+        gameState.boostZones.push({
+          startX,
+          endX,
+          activated: false,
+          element: createBoostZoneElement()
+        });
+      }
+    }
+
+    function createBoostZoneElement() {
+      const zone = document.createElement('div');
+      zone.className = 'boost-zone';
+      zone.style.height = '100px';
+      document.getElementById('gameCanvas').appendChild(zone);
+      return zone;
+    }
+
+    function gameLoop() {
+      if (gameState.isPaused) return;
+      
+      const deltaTime = 0.016;
+      
+      gameState.ship.x += gameState.ship.velocity * deltaTime;
+      gameState.ship.fuel -= gameState.ship.velocity * 0.02;
+      
+      if (gameState.ship.fuel <= 0) {
+        endGame(false);
+        return;
+      }
+      
+      if (gameState.ship.x >= gameState.currentLevel.xRange[1]) {
+        endGame(true);
+        return;
+      }
+      
+      updateShipPosition();
+      checkAlienCollisions();
+      checkBoostZones();
+      updateHUD();
+      
+      requestAnimationFrame(gameLoop);
+    }
+
+    function updateShipPosition() {
+      const level = gameState.currentLevel;
+      const ship = document.getElementById('spaceship');
+      
+      const xRange = level.xRange[1] - level.xRange[0];
+      const progress = (gameState.ship.x - level.xRange[0]) / xRange;
+      const screenX = (progress * gameState.canvasWidth * 0.8) + gameState.canvasWidth * 0.1;
+      
+      const y = calculateY(level.equation, gameState.ship.x);
+      const screenY = gameState.canvasHeight * 0.7 - y;
+      
+      ship.style.left = (screenX - 30) + 'px';
+      ship.style.top = (screenY - 30) + 'px';
+      
+      gameState.aliens.forEach(alien => {
+        if (!alien.destroyed) {
+          const alienProgress = (alien.x - level.xRange[0]) / xRange;
+          const alienScreenX = (alienProgress * gameState.canvasWidth * 0.8) + gameState.canvasWidth * 0.1;
+          const alienY = calculateY(level.equation, alien.x);
+          const alienScreenY = gameState.canvasHeight * 0.7 - alienY;
+          
+          alien.element.style.left = (alienScreenX - 25) + 'px';
+          alien.element.style.top = (alienScreenY - 25) + 'px';
+        }
+      });
+      
+      gameState.boostZones.forEach(zone => {
+        if (!zone.activated) {
+          const zoneStartProgress = (zone.startX - level.xRange[0]) / xRange;
+          const zoneEndProgress = (zone.endX - level.xRange[0]) / xRange;
+          const zoneStartX = (zoneStartProgress * gameState.canvasWidth * 0.8) + gameState.canvasWidth * 0.1;
+          const zoneWidth = (zoneEndProgress - zoneStartProgress) * gameState.canvasWidth * 0.8;
+          
+          zone.element.style.left = zoneStartX + 'px';
+          zone.element.style.width = zoneWidth + 'px';
+          zone.element.style.top = '50%';
+          zone.element.style.transform = 'translateY(-50%)';
+        }
+      });
+    }
+
+    function checkAlienCollisions() {
+      gameState.aliens.forEach(alien => {
+        if (!alien.destroyed && Math.abs(gameState.ship.x - alien.x) < 0.5) {
+          gameState.isPaused = true;
+          showDerivativeChallenge(alien);
+        }
+      });
+    }
+
+    function checkBoostZones() {
+      gameState.boostZones.forEach(zone => {
+        if (!zone.activated && gameState.ship.x >= zone.startX && gameState.ship.x <= zone.endX) {
+          gameState.isPaused = true;
+          showIntegralChallenge(zone);
+        }
+      });
+    }
+
+    function showDerivativeChallenge(alien) {
+      const level = gameState.currentLevel;
+      const x = Math.round(gameState.ship.x * 100) / 100;
+      const correctAnswer = calculateDerivative(level.equation, gameState.ship.x);
+      
+      gameState.currentChallenge = {
+        type: 'derivative',
+        correctAnswer,
+        target: alien,
+        tolerance: 0.5
+      };
+      
+      const modal = document.getElementById('questionModal');
+      document.getElementById('questionTitle').textContent = '🎯 SHOOT THE ALIEN!';
+      document.getElementById('questionContent').innerHTML = `
+        <div style="margin-bottom: 15px;">Function: <strong>${level.formula}</strong></div>
+        <div style="margin-bottom: 15px;">Your position: <strong>x = ${x}</strong></div>
+        <div style="color: #ffff00;">Calculate: <strong>${level.derivative}</strong> at x = ${x}</div>
+      `;
+      document.getElementById('answerInput').value = '';
+      modal.classList.add('active');
+      document.getElementById('answerInput').focus();
+    }
+
+    function showIntegralChallenge(zone) {
+      const level = gameState.currentLevel;
+      const x1 = Math.round(zone.startX * 100) / 100;
+      const x2 = Math.round(zone.endX * 100) / 100;
+      const correctAnswer = calculateDefiniteIntegral(level.equation, zone.startX, zone.endX);
+      
+      gameState.currentChallenge = {
+        type: 'integral',
+        correctAnswer,
+        target: zone,
+        tolerance: 0.5
+      };
+      
+      const modal = document.getElementById('questionModal');
+      document.getElementById('questionTitle').textContent = '⚡ BOOST ZONE!';
+      document.getElementById('questionContent').innerHTML = `
+        <div style="margin-bottom: 15px;">Function: <strong>${level.formula}</strong></div>
+        <div style="margin-bottom: 15px;">Boost zone: <strong>x = ${x1} to ${x2}</strong></div>
+        <div style="color: #00ff00;">Calculate: <strong>${level.integral}</strong></div>
+        <div style="font-size: 14px; margin-top: 10px;">from ${x1} to ${x2}</div>
+      `;
+      document.getElementById('answerInput').value = '';
+      modal.classList.add('active');
+      document.getElementById('answerInput').focus();
+    }
+
+    function submitAnswer() {
+      const input = document.getElementById('answerInput');
+      const playerAnswer = parseFloat(input.value);
+      
+      if (isNaN(playerAnswer)) {
+        showFeedback('❌ INVALID', '#ff0000');
+        return;
+      }
+      
+      const challenge = gameState.currentChallenge;
+      const difference = Math.abs(playerAnswer - challenge.correctAnswer);
+      const isCorrect = difference <= challenge.tolerance;
+      
+      document.getElementById('questionModal').classList.remove('active');
+      
+      if (challenge.type === 'derivative') {
+        if (isCorrect) {
+          onCorrectDerivative(challenge.target);
+        } else {
+          onWrongDerivative();
+        }
+      } else {
+        if (isCorrect) {
+          onCorrectIntegral(challenge.target, challenge.correctAnswer);
+        } else {
+          onWrongIntegral(challenge.target);
+        }
+      }
+      
+      gameState.currentChallenge = null;
+      gameState.isPaused = false;
+      gameLoop();
+    }
+
+    function onCorrectDerivative(alien) {
+      gameState.score += 100;
+      gameState.ship.fuel = Math.min(gameState.ship.fuel + 5, 100);
+      alien.destroyed = true;
+      
+      fireLaser(alien.element);
+      createExplosion(alien.element);
+      alien.element.remove();
+      
+      showFeedback('🎯 PERFECT!', '#00ff00');
+    }
+
+    function onWrongDerivative() {
+      gameState.ship.velocity *= 0.8;
+      gameState.ship.velocity = Math.max(gameState.ship.velocity, gameState.ship.minVelocity);
+      gameState.ship.fuel -= 10;
+      gameState.score = Math.max(0, gameState.score - 20);
+      
+      showFeedback('❌ MISS!', '#ff0000');
+    }
+
+    function onCorrectIntegral(zone, areaValue) {
+      const boostFactor = 1 + (areaValue * 0.05);
+      gameState.ship.velocity *= boostFactor;
+      gameState.ship.velocity = Math.min(gameState.ship.velocity, gameState.ship.maxVelocity);
+      gameState.ship.fuel = Math.min(gameState.ship.fuel + 20, 100);
+      gameState.score += 50;
+      zone.activated = true;
+      zone.element.remove();
+      
+      showFeedback('🚀 BOOST!', '#00ff00');
+    }
+
+    function onWrongIntegral(zone) {
+      gameState.ship.velocity *= 0.6;
+      gameState.ship.velocity = Math.max(gameState.ship.velocity, gameState.ship.minVelocity);
+      gameState.ship.fuel -= 15;
+      zone.activated = true;
+      zone.element.remove();
+      
+      showFeedback('⚠️ WRONG!', '#ff6600');
+    }
+
+    function fireLaser(targetElement) {
+      const ship = document.getElementById('spaceship');
+      const laser = document.createElement('div');
+      laser.className = 'laser';
+      laser.style.left = (ship.offsetLeft + 28) + 'px';
+      laser.style.top = (ship.offsetTop - 40) + 'px';
+      document.getElementById('gameCanvas').appendChild(laser);
+      
+      setTimeout(() => laser.remove(), 500);
+    }
+
+    function createExplosion(element) {
+      const explosion = document.createElement('div');
+      explosion.className = 'explosion';
+      explosion.style.left = element.offsetLeft + 'px';
+      explosion.style.top = element.offsetTop + 'px';
+      document.getElementById('gameCanvas').appendChild(explosion);
+      
+      setTimeout(() => explosion.remove(), 500);
+    }
+
+    function showFeedback(text, color) {
+      const feedback = document.createElement('div');
+      feedback.className = 'feedback';
+      feedback.textContent = text;
+      feedback.style.color = color;
+      document.getElementById('gameCanvas').appendChild(feedback);
+      
+      setTimeout(() => feedback.remove(), 1000);
+    }
+
+    function updateHUD() {
+      document.getElementById('scoreDisplay').textContent = Math.floor(gameState.score);
+      document.getElementById('levelDisplay').textContent = gameState.currentLevel.level;
+      document.getElementById('formulaDisplay').textContent = gameState.currentLevel.formula;
+      document.getElementById('fuelDisplay').textContent = Math.floor(gameState.ship.fuel);
+      document.getElementById('fuelFill').style.width = gameState.ship.fuel + '%';
+      document.getElementById('velocityDisplay').textContent = gameState.ship.velocity.toFixed(1);
+      
+      const elapsed = Math.floor((Date.now() - gameState.gameStartTime) / 1000);
+      document.getElementById('timerDisplay').textContent = elapsed;
+    }
+
+    async function endGame(success) {
+      gameState.isPaused = true;
+      
+      const elapsed = Math.floor((Date.now() - gameState.gameStartTime) / 1000);
+      const finalScore = Math.floor(gameState.score);
+      
+      document.getElementById('gameOverTitle').textContent = success ? '🎉 LEVEL COMPLETE!' : '💥 GAME OVER';
+      document.getElementById('finalScore').textContent = finalScore;
+      document.getElementById('gameOverScreen').classList.add('active');
+      
+      if (window.dataSdk && finalScore > 0) {
+        const submitBtn = document.getElementById('restartBtn');
+        const originalText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = 'SAVING SCORE<span class="loading-indicator"></span>';
+        
+        const result = await window.dataSdk.create({
+          player_name: `Player`,
+          level: gameState.currentLevel.level,
+          score: finalScore,
+          time: elapsed,
+          completed_at: new Date().toISOString()
+        });
+        
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+        
+        if (!result.isOk) {
+          console.error("Failed to save score");
+        }
+      }
+      
+      renderLeaderboard();
+    }
+
+    function renderLeaderboard() {
+      const container = document.getElementById('leaderboardEntries');
+      
+      if (leaderboardData.length === 0) {
+        container.innerHTML = '<div style="text-align: center; color: #888; padding: 20px;">No scores yet. Be the first!</div>';
+        return;
+      }
+      
+      container.innerHTML = leaderboardData.map((entry, index) => `
+        <div class="leaderboard-entry">
+          <span>${index + 1}. Level ${entry.level} - ${entry.score} pts</span>
+          <span>${entry.time}s</span>
+        </div>
+      `).join('');
+    }
+
+    function backToMenu() {
+      document.getElementById('gameOverScreen').classList.remove('active');
+      document.getElementById('menuScreen').style.display = 'flex';
+      
+      document.querySelectorAll('.alien, .boost-zone, .laser, .explosion').forEach(el => el.remove());
+    }
+
+    // ═══════════════════════════════════════════
+    // START APPLICATION
+    // ═══════════════════════════════════════════
+
+    initSDKs().then(() => {
+      init();
+    });
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c80d7b25661b71c',t:'MTc3MDExMDMyMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
